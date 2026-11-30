@@ -5,6 +5,10 @@ cd "${0:A:h}"
 [[ -f ~/.zshenv ]] && source ~/.zshenv
 command -v fnm >/dev/null && eval "$(fnm env)" && fnm use --silent-if-unchanged lts-latest >/dev/null 2>&1 || true
 
+# Let the page work when opened by this Mac's name (http://<name>:3000), not only localhost.
+short=$(hostname -s)
+export DEV_ORIGINS="$short,$short.local,$(hostname -f)"
+
 (cd backend && uv run uvicorn buffett_api.api:app --host 127.0.0.1 --port 8000 --reload) &
 API_PID=$!
 (cd frontend && pnpm dev --port 3000) &
