@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Buffett Indicator",
-  description: "US stock market value relative to the economy, with stock and index overlays.",
+  title: "Buffett Holdings and Indicator",
+  description:
+    "Berkshire Hathaway's holdings, trades and cash pile, alongside the Buffett indicator with stock and index overlays.",
 };
 
 // Applies the saved theme before paint to avoid a flash.
