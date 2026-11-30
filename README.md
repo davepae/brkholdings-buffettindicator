@@ -21,6 +21,18 @@ cd brkholdings-buffettindicator
 Check that the keys were picked up: http://localhost:8000/api/health shows
 `"fmp_key": true` and `"alpaca_keys": true`.
 
+### Keep `dev.sh` running
+
+`./dev.sh` starts both halves of the app: the Python API (which fetches and refreshes all
+data) and the Next.js web page. **The app only works while it is running.**
+
+- Stop it (Ctrl-C, closing the terminal, logging out or restarting your Mac) and
+  http://localhost:3000 stops loading.
+- Data refreshes (every 6 hours) only happen while it runs. Nothing updates in between;
+  the next start refreshes everything right away and catches up.
+- An open browser tab doesn't update itself. Reload the page to see newly refreshed data
+  (the footer shows when data was last refreshed).
+
 ## API keys
 
 FRED, Shiller and World Bank data need no key. Everything else uses free accounts:
