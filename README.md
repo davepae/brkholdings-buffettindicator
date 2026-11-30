@@ -33,6 +33,48 @@ data) and the Next.js web page. **The app only works while it is running.**
 - An open browser tab doesn't update itself. Reload the page to see newly refreshed data
   (the footer shows when data was last refreshed).
 
+#### Optional (macOS): run it in the background with a LaunchAgent
+
+A LaunchAgent starts `dev.sh` when you log in, restarts it if it crashes, and keeps it
+running without a terminal window. Skip this if you're happy starting `./dev.sh` yourself.
+
+Stop any `./dev.sh` you're running in a terminal first (both use ports 3000 and 8000).
+Then, from the repo folder:
+
+```sh
+cat > ~/Library/LaunchAgents/com.brkholdings.dev.plist <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>              <string>com.brkholdings.dev</string>
+  <key>ProgramArguments</key>   <array><string>$PWD/dev.sh</string></array>
+  <key>WorkingDirectory</key>   <string>$PWD</string>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string></dict>
+  <key>RunAtLoad</key>          <true/>
+  <key>KeepAlive</key>          <true/>
+  <key>StandardOutPath</key>    <string>$HOME/Library/Logs/brkholdings.log</string>
+  <key>StandardErrorPath</key>  <string>$HOME/Library/Logs/brkholdings.log</string>
+</dict>
+</plist>
+EOF
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.brkholdings.dev.plist
+```
+
+`$PWD` and `$HOME` are filled in when you run the command, so run it from the repo folder.
+The PATH assumes tools installed with Homebrew; API keys come from `~/.zshenv` as usual
+(keys in `.env` also work).
+
+| Task | Command |
+|---|---|
+| See the logs | `tail -f ~/Library/Logs/brkholdings.log` |
+| Restart (e.g. after `git pull`) | `launchctl kickstart -k gui/$(id -u)/com.brkholdings.dev` |
+| Stop and remove | `launchctl bootout gui/$(id -u)/com.brkholdings.dev && rm ~/Library/LaunchAgents/com.brkholdings.dev.plist` |
+
+It still runs in development mode, which uses more memory than a production build, and
+it stops while your Mac is asleep or logged out.
+
 ## API keys
 
 FRED, Shiller and World Bank data need no key. Everything else uses free accounts:
