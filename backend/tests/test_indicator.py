@@ -48,3 +48,15 @@ def test_daily_estimate_scales_with_proxy_and_extrapolates():
 def test_percentile():
     assert indicator.percentile_of(3, pl.Series([1, 2, 3, 4])) == 50.0
 
+
+
+def test_forward_returns_annualizes():
+    from buffett_api import analytics
+
+    qd = [date(2000 + i, 12, 31) for i in range(12)]
+    q = pl.DataFrame({"date": qd, "ratio": [100.0 + i for i in range(12)],
+                      "deviation_pct": [float(i) for i in range(12)]})
+    px = pl.DataFrame({"date": qd, "value": [100 * 1.1**i for i in range(12)]})
+    res = analytics.forward_returns(q, px, 1, {"ratio": 110.0, "deviation_pct": 5.0})
+    assert res["points"]["ann_return"] == pytest.approx([10.0] * 11)
+    assert res["fits"]["deviation"]["implied_now"] == pytest.approx(10.0)
