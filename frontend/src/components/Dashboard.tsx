@@ -133,6 +133,8 @@ export function Dashboard() {
 
       {data && current && (
         <>
+          <Berkshire indicator={data} mode={mode} onOverlay={addOverlay} />
+
           <StatTiles data={data} fwd={fwdHeadline.data} />
 
           {/* Filters: one row above the content they scope. */}
@@ -232,8 +234,6 @@ export function Dashboard() {
             <Distribution data={data} mode={mode} />
             <DataTable data={data} />
           </div>
-
-          <Berkshire indicator={data} mode={mode} onOverlay={addOverlay} />
 
           <GlobalComparison selected={state.countries} onToggle={toggleCountry} mode={mode} />
 
