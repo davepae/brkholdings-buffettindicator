@@ -2,9 +2,10 @@
 
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { Monitor, Moon, Sun } from "lucide-react";
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { api } from "@/lib/api";
-import { seriesColor } from "@/lib/palette";
+import { displayName } from "@/lib/names";
+import { MAX_OVERLAYS, seriesColor } from "@/lib/palette";
 import { useViewState } from "@/lib/state";
 import { Distribution, ForwardReturns } from "./Analytics";
 import { Berkshire } from "./Berkshire";
@@ -16,11 +17,32 @@ import { Methodology } from "./Methodology";
 import { OverlayPicker, type OverlayStatus } from "./OverlayPicker";
 import { useTheme } from "./Providers";
 import { StatTiles } from "./StatTiles";
+import { Toast, type ToastMessage } from "./Toast";
 import { Card, Segmented } from "./ui";
 
 export function Dashboard() {
   const { state, update, addOverlay, removeOverlay, toggleCountry } = useViewState();
   const { mode, pref, setPref } = useTheme();
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
+
+  // "+" in the Berkshire table: add to the main chart (further down) and say so.
+  const overlayFromHoldings = (symbol: string) => {
+    const sym = symbol.toUpperCase();
+    const viewChart = {
+      label: "View chart",
+      onClick: () => document.getElementById("main-chart")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    };
+    const name = displayName(sym);
+    if (state.overlays.some((o) => o.symbol === sym)) {
+      setToast({ id: Date.now(), tone: "info", text: `${name} is already on the chart`, action: viewChart });
+    } else if (state.overlays.length >= MAX_OVERLAYS) {
+      setToast({ id: Date.now(), tone: "info", text: `Chart is full (${MAX_OVERLAYS} overlays). Remove one first.`, action: viewChart });
+    } else {
+      addOverlay(sym);
+      setToast({ id: Date.now(), tone: "success", text: `Added ${name} to the chart`, action: viewChart });
+    }
+  };
 
   const indicator = useQuery({
     queryKey: ["indicator", state.method],
@@ -133,7 +155,7 @@ export function Dashboard() {
 
       {data && current && (
         <>
-          <Berkshire indicator={data} mode={mode} onOverlay={addOverlay} />
+          <Berkshire indicator={data} mode={mode} onOverlay={overlayFromHoldings} />
 
           {/* Separates the holdings section from everything about the indicator. */}
           <section aria-labelledby="indicator-heading" className="mt-6 border-t border-[var(--border)] pt-6">
@@ -206,7 +228,7 @@ export function Dashboard() {
             />
           </div>
 
-          <Card>
+          <Card id="main-chart" className="scroll-mt-4">
             <div className="mb-4">
               <OverlayPicker
                 overlays={state.overlays}
@@ -251,6 +273,7 @@ export function Dashboard() {
           <RefreshStatus />
         </>
       )}
+      <Toast toast={toast} onClose={closeToast} />
     </div>
   );
 }
