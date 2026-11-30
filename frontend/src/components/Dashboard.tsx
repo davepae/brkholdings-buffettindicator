@@ -135,6 +135,16 @@ export function Dashboard() {
         <>
           <Berkshire indicator={data} mode={mode} onOverlay={addOverlay} />
 
+          {/* Separates the holdings section from everything about the indicator. */}
+          <section aria-labelledby="indicator-heading" className="mt-6 border-t border-[var(--border)] pt-6">
+            <h2 id="indicator-heading" className="text-lg font-semibold tracking-tight">
+              Buffett Indicator
+            </h2>
+            <p className="text-sm text-[var(--text-secondary)]">
+              Total US stock market value relative to the size of the economy
+            </p>
+          </section>
+
           <StatTiles data={data} fwd={fwdHeadline.data} />
 
           {/* Filters: one row above the content they scope. */}
