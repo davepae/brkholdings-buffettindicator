@@ -21,6 +21,20 @@ cd brkholdings-buffettindicator
 Check that the keys were picked up: http://localhost:8000/api/health shows
 `"fmp_key": true` and `"alpaca_keys": true`.
 
+### Development vs. production
+
+| | `./dev.sh` | `./prod.sh` |
+|---|---|---|
+| Ports | web 3000, API 8000 | web 3001, API 8001 |
+| Code changes | Picked up instantly (hot reload) | Need `./prod.sh build` to rebuild, then restart |
+| Speed and memory | Slower, heavier, with dev tools and error overlays | Prebuilt and optimized; lighter |
+| Data cache | `data/` | `data-prod/` (seeded from `data/` on first run) |
+| Frontend build | `frontend/.next` | `frontend/.next-prod` |
+| Listens on | all network interfaces | this Mac only (`BIND_HOST=0.0.0.0 ./prod.sh` to share on your network) |
+
+The two can run at the same time. Data refreshes (every 6 hours) work the same in both.
+Ports can be changed with `API_PORT` / `WEB_PORT`, e.g. `WEB_PORT=4000 ./prod.sh`.
+
 ## API keys
 
 FRED, Shiller and World Bank data need no key. Everything else uses free accounts:
