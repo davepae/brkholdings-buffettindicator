@@ -49,3 +49,7 @@ def current(b: Built) -> dict:
     """Latest daily estimate if available, else latest official quarter."""
     row = (b.daily if b.daily.height else b.quarterly).row(-1, named=True)
     return row
+
+
+def clear_cache() -> None:
+    _cache.clear()

@@ -5,11 +5,12 @@ import clsx from "clsx";
 import { Loader2, Plus, Search, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { displayName, hasFriendlyName } from "@/lib/names";
 import { MAX_OVERLAYS } from "@/lib/palette";
 import type { Overlay } from "@/lib/state";
 import { LineKey } from "./ui";
 
-const PRESETS = ["^GSPC", "^IXIC", "^DJI", "AAPL", "MSFT", "NVDA", "VTI", "QQQ", "BRK.B"];
+const PRESETS = ["^GSPC", "^IXIC", "^DJI", "SP500TR", "CAPE", "AAPL", "MSFT", "NVDA", "VTI", "QQQ", "BRK.B"];
 
 export interface OverlayStatus {
   loading: boolean;
@@ -110,7 +111,7 @@ export function OverlayPicker({
             aria-expanded={open && hits.length > 0}
             aria-controls={listId}
             aria-autocomplete="list"
-            placeholder={full ? `Max ${MAX_OVERLAYS} overlays` : "Overlay a stock or index (e.g. NVDA, ^GSPC)"}
+            placeholder={full ? `Max ${MAX_OVERLAYS} overlays` : "Overlay a stock, ETF or index (e.g. NVDA, ^GSPC)"}
             className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1.5 pr-8 pl-8 text-sm outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--accent)]"
           />
           {search.isFetching && (
@@ -150,14 +151,14 @@ export function OverlayPicker({
           )}
         </div>
         {!full &&
-          presetsLeft.slice(0, 6).map((p) => (
+          presetsLeft.slice(0, 7).map((p) => (
             <button
               key={p}
               onClick={() => commit(p)}
               className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--border)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:bg-[var(--wash)]"
             >
               <Plus size={12} aria-hidden />
-              {p}
+              {displayName(p)}
             </button>
           ))}
       </div>
@@ -176,13 +177,16 @@ export function OverlayPicker({
                 title={st?.error}
               >
                 <LineKey color={colorFor(o.slot)} />
-                <span className="font-medium">{o.symbol}</span>
+                <span className="font-medium">{displayName(o.symbol)}</span>
+                {hasFriendlyName(o.symbol) && o.symbol.startsWith("^") && (
+                  <span className="text-[var(--text-muted)]">{o.symbol}</span>
+                )}
                 {st?.loading && <Loader2 size={12} className="animate-spin text-[var(--text-muted)]" aria-label="Loading" />}
                 {st?.error && <span className="max-w-56 truncate text-[var(--critical)]">{st.error}</span>}
                 {st?.start && !st.error && (
                   <span className="text-[var(--text-muted)]">
                     since {st.start.slice(0, 4)}
-                    {st.source === "alpaca" ? " · Alpaca" : ""}
+                    {st.source === "alpaca" ? " · Alpaca" : st.source === "shiller" ? " · Shiller, monthly" : ""}
                   </span>
                 )}
                 <button

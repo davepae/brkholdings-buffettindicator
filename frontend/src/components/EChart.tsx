@@ -22,10 +22,12 @@ export function EChart({
   option,
   height,
   ariaLabel,
+  onClick,
 }: {
   option: EChartsCoreOption;
   height: number;
   ariaLabel: string;
+  onClick?: (dataIndex: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const inst = useRef<echarts.ECharts | null>(null);
@@ -46,6 +48,18 @@ export function EChart({
   useEffect(() => {
     inst.current?.setOption(option, { notMerge: true });
   }, [option]);
+
+  useEffect(() => {
+    const chart = inst.current;
+    if (!chart || !onClick) return;
+    const handler = (p: { dataIndex?: number }) => {
+      if (typeof p.dataIndex === "number") onClick(p.dataIndex);
+    };
+    chart.on("click", handler);
+    return () => {
+      chart.off("click", handler);
+    };
+  }, [onClick]);
 
   return <div ref={ref} style={{ height }} role="img" aria-label={ariaLabel} />;
 }

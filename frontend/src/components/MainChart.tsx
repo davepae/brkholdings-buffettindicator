@@ -17,6 +17,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import type { IndicatorResponse, PriceResponse } from "@/lib/api";
 import { fmtDate, fmtSigned } from "@/lib/format";
+import { displayName } from "@/lib/names";
 import { CHROME, DIVERGING, type Mode, seriesColor, withAlpha } from "@/lib/palette";
 import type { Display, Guides, Range } from "@/lib/state";
 import { LineKey } from "./ui";
@@ -242,15 +243,15 @@ export function MainChart({ indicator, overlays, display, range, log, guides, mo
       const p = o.data;
       if (paneMode) {
         const pane = i + 1;
-        addLine(pts(p.date, p.value), { name: o.symbol, color, fmt: price, inTooltip: true }, { title: o.symbol }, pane);
+        addLine(pts(p.date, p.value), { name: displayName(o.symbol), color, fmt: o.symbol === "CAPE" ? (v: number) => v.toFixed(1) : price, inTooltip: true }, { title: displayName(o.symbol) }, pane);
         chart.priceScale("right", pane).applyOptions({
           mode: log ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal,
           scaleMargins: { top: 0.1, bottom: 0.08 },
         });
       } else if (display === "indexed") {
-        addLine(pts(p.date, p.value), { name: o.symbol, color, fmt: price, inTooltip: true }, { title: o.symbol });
+        addLine(pts(p.date, p.value), { name: displayName(o.symbol), color, fmt: o.symbol === "CAPE" ? (v: number) => v.toFixed(1) : price, inTooltip: true }, { title: displayName(o.symbol) });
       } else {
-        addLine(pts(p.date, p.zscore), { name: o.symbol, color, fmt: sigma, inTooltip: true }, { title: o.symbol });
+        addLine(pts(p.date, p.zscore), { name: displayName(o.symbol), color, fmt: sigma, inTooltip: true }, { title: displayName(o.symbol) });
       }
     });
     if (paneMode && overlays.length) {
@@ -317,7 +318,7 @@ export function MainChart({ indicator, overlays, display, range, log, guides, mo
   }
   if (display === "ratio") legend.push({ name: "Official quarterly (dots)", color: c.secondary });
   if (display === "ratio" && guides === "bands") legend.push({ name: "Log trend ±1σ/±2σ", color: c.muted, dashed: true });
-  for (const o of overlays) legend.push({ name: o.symbol, color: seriesColor(mode, o.slot) });
+  for (const o of overlays) legend.push({ name: displayName(o.symbol), color: seriesColor(mode, o.slot) });
 
   return (
     <div>

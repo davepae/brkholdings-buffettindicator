@@ -1,5 +1,6 @@
 """DuckDB-backed cache of raw time series (one row per series/date)."""
 
+import time
 from datetime import datetime, timedelta
 
 import duckdb
@@ -18,9 +19,18 @@ CREATE TABLE IF NOT EXISTS series_meta (
 """
 
 
-def connect() -> duckdb.DuckDBPyConnection:
+def connect(retries: int = 40) -> duckdb.DuckDBPyConnection:
+    """Open the cache DB. DuckDB allows one writing process at a time, so if another
+    process (e.g. the ingest CLI vs. the API) holds the lock, wait briefly and retry."""
     settings.data_dir.mkdir(parents=True, exist_ok=True)
-    con = duckdb.connect(str(settings.db_path))
+    for attempt in range(retries):
+        try:
+            con = duckdb.connect(str(settings.db_path))
+            break
+        except duckdb.IOException:
+            if attempt == retries - 1:
+                raise
+            time.sleep(0.25)
     con.execute(_SCHEMA)
     return con
 

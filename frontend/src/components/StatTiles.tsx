@@ -2,6 +2,7 @@
 
 import { AlertTriangle, CheckCircle2, CircleDot, TrendingDown, TrendingUp } from "lucide-react";
 import type { ForwardReturnsResponse, IndicatorResponse } from "@/lib/api";
+import { displayName } from "@/lib/names";
 import { fmtDate, fmtPct, fmtQuarter, fmtSigned, ordinal, zoneFor } from "@/lib/format";
 
 const TONE_COLOR = {
@@ -72,9 +73,9 @@ export function StatTiles({
         foot={`${fmtSigned(s.zscore, 1, "σ")} · trend drifts ${fmtSigned(s.trend.drift_pct_per_year, 1)}/yr`}
       />
       <Tile
-        label={`Implied ${fwd?.horizon_years ?? 10}-yr ${fwd?.symbol ?? "^GSPC"} return`}
+        label={`Implied ${fwd?.horizon_years ?? 10}-yr ${displayName(fwd?.symbol ?? "SP500TR")}`}
         value={fit ? `${fmtSigned(fit.implied_now, 1)}/yr` : "—"}
-        foot={fit ? `price only · ±${fit.resid_sd.toFixed(1)}pp · R² ${fit.r2.toFixed(2)}` : "fitting…"}
+        foot={fit ? `±${fit.resid_sd.toFixed(1)}pp typical miss · R² ${fit.r2.toFixed(2)}` : "fitting…"}
       />
     </div>
   );

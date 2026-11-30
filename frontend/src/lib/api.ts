@@ -58,11 +58,22 @@ export interface ForwardReturnsResponse {
   fits: { log_ratio: Fit; deviation: Fit } | null;
 }
 
+export interface GlobalResponse {
+  indicator: string;
+  latest: { iso3: string; name: string; region: string; year: number; value: number }[];
+  series: Record<string, { year: number[]; value: number[] }>;
+}
+
+export interface HealthResponse {
+  ok: boolean;
+  refresh: { last_run: string | null; last_ok: string | null; errors: string[]; next_run: string | null };
+}
+
 export class ApiError extends Error {}
 
 async function get<T>(path: string, params: Record<string, string | number>): Promise<T> {
   const qs = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
-  const res = await fetch(`${path}?${qs}`);
+  const res = await fetch(qs.size ? `${path}?${qs}` : path);
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     try {
@@ -80,6 +91,8 @@ export const api = {
   indicator: (method: Method) => get<IndicatorResponse>("/api/indicator", { method }),
   prices: (symbol: string) => get<PriceResponse>("/api/prices", { symbol }),
   search: (q: string) => get<SearchHit[]>("/api/search", { q }),
+  global: () => get<GlobalResponse>("/api/global", {}),
+  health: () => get<HealthResponse>("/api/health", {}),
   forwardReturns: (method: Method, symbol: string, horizon: number) =>
     get<ForwardReturnsResponse>("/api/forward-returns", { method, symbol, horizon }),
 };

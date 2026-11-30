@@ -4,6 +4,7 @@ import type { EChartsCoreOption } from "echarts/core";
 import { useMemo } from "react";
 import type { ForwardReturnsResponse, IndicatorResponse } from "@/lib/api";
 import { fmtQuarter, fmtSigned, ordinal } from "@/lib/format";
+import { displayName } from "@/lib/names";
 import { CHROME, type Mode, seriesColor, withAlpha } from "@/lib/palette";
 import { EChart } from "./EChart";
 import { Card, Segmented } from "./ui";
@@ -29,6 +30,19 @@ function tooltipStyle(mode: Mode) {
     textStyle: { color: c.text, fontFamily: FONT, fontSize: 12 },
     extraCssText: "border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12);",
   };
+}
+
+function returnKind(symbol: string): string {
+  if (symbol === "SP500TR") return "total return";
+  if (symbol === "SP500REAL") return "real total return";
+  return symbol.startsWith("^") ? "price return" : "return";
+}
+
+function returnNote(symbol: string): string {
+  if (symbol === "SP500TR") return "Dividends reinvested (Shiller monthly data, since 1871).";
+  if (symbol === "SP500REAL") return "Dividends reinvested, after CPI inflation (Shiller).";
+  if (symbol.startsWith("^")) return "Price return only (dividends excluded).";
+  return "Dividend-adjusted where the data provider allows.";
 }
 
 export function ForwardReturns({
@@ -94,7 +108,7 @@ export function ForwardReturns({
       },
       yAxis: {
         type: "value",
-        name: `Annualized ${horizon}-yr price return (%)`,
+        name: `Annualized ${horizon}-yr ${returnKind(symbol)} (%)`,
         nameLocation: "middle",
         nameGap: 34,
         ...ax,
@@ -140,12 +154,12 @@ export function ForwardReturns({
           : []),
       ],
     };
-  }, [data, xMode, curX, fit, horizon, mode, c]);
+  }, [data, xMode, curX, fit, horizon, mode, c, symbol]);
 
   return (
     <Card
       title="Does valuation predict returns?"
-      subtitle={`Each dot is a quarter: the indicator then vs. the ${symbol} annualized price return over the following ${horizon} years.`}
+      subtitle={`Each dot is a quarter: the indicator then vs. the ${displayName(symbol)} annualized ${returnKind(symbol)} over the following ${horizon} years.`}
       actions={
         <>
           <Segmented
@@ -175,7 +189,9 @@ export function ForwardReturns({
                 className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs text-[var(--text-primary)]"
               >
                 {symbols.map((s) => (
-                  <option key={s}>{s}</option>
+                  <option key={s} value={s}>
+                    {displayName(s)}
+                  </option>
                 ))}
               </select>
             </label>
@@ -214,7 +230,7 @@ export function ForwardReturns({
                 </dd>
               </div>
               <p className="col-span-2 text-xs leading-relaxed text-[var(--text-muted)] lg:col-span-1">
-                Price return only (dividends excluded). A fit is not a forecast; overlapping windows overstate confidence.
+                {returnNote(symbol)} A fit is not a forecast; overlapping windows overstate confidence.
               </p>
             </>
           ) : data ? (

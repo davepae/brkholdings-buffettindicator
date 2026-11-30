@@ -1,20 +1,38 @@
 """HTTP API. Run: uv run uvicorn buffett_api.api:app --reload --port 8000"""
 
+import asyncio
+import contextlib
 import logging
+import os
 import re
+from contextlib import asynccontextmanager
 from functools import lru_cache
 
 import polars as pl
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.gzip import GZipMiddleware
 
-from . import analytics, data, indicator, service
+from . import analytics, data, indicator, scheduler, service
 from .config import settings
 from .service import Method
-from .sources import fmp
+from .sources import fmp, shiller
 
 log = logging.getLogger(__name__)
-app = FastAPI(title="Buffett Indicator API")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    task = None
+    if os.environ.get("BUFFETT_NO_SCHEDULER") != "1":
+        task = asyncio.create_task(scheduler.run_forever())
+    yield
+    if task:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+
+
+app = FastAPI(title="Buffett Indicator API", lifespan=lifespan)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 METHOD_LABELS = {
@@ -49,6 +67,7 @@ def health() -> dict:
         "fmp_key": bool(settings.fmp_api_key),
         "alpaca_keys": bool(settings.alpaca_key_id and settings.alpaca_secret_key),
         "daily_proxy": settings.daily_proxy,
+        "refresh": scheduler.status,
     }
 
 
@@ -109,6 +128,7 @@ def get_prices(symbol: str = Query(..., max_length=16)) -> dict:
     z = analytics.log_trend_zscore(df)
     return {
         "symbol": p.symbol,
+        "name": shiller.SERIES.get(p.symbol),
         "source": p.source,
         "start": str(df["date"].min()),
         "end": str(df["date"].max()),
@@ -140,10 +160,34 @@ def search(q: str = Query(..., min_length=1, max_length=40)) -> list[dict]:
 @app.get("/api/forward-returns")
 def forward_returns(
     method: Method = "z1_gdp",
-    symbol: str = Query("^GSPC", max_length=16),
+    symbol: str = Query("SP500TR", max_length=16),
     horizon: int = Query(10, ge=1, le=20),
 ) -> dict:
     b = service.build(method)
     p = _price_or_404(symbol)
     res = analytics.forward_returns(b.quarterly, p.df, horizon, service.current(b))
     return {"symbol": p.symbol, "source": p.source, **res}
+
+
+@app.get("/api/global")
+def global_mcap_gdp() -> dict:
+    """World Bank market cap of listed domestic companies (% of GDP), by country and year."""
+    try:
+        df = data.worldbank_mcap_gdp()
+    except Exception as e:  # noqa: BLE001 - surfaced to the client
+        raise HTTPException(502, f"World Bank data unavailable: {type(e).__name__}") from None
+    latest = (
+        df.sort("year")
+        .group_by("iso3", "name", "region")
+        .agg(pl.col("year").last(), pl.col("value").last())
+        .sort("value", descending=True)
+    )
+    series = {
+        iso: {"year": g["year"].to_list(), "value": g["value"].round(1).to_list()}
+        for (iso,), g in df.sort("year").group_by("iso3")
+    }
+    return {
+        "indicator": "CM.MKT.LCAP.GD.ZS",
+        "latest": latest.with_columns(pl.col("value").round(1)).to_dicts(),
+        "series": series,
+    }

@@ -24,6 +24,7 @@ export interface ViewState {
   horizon: 5 | 10;
   fwdSymbol: string;
   fwdX: "deviation" | "ratio";
+  countries: Overlay[]; // world comparison selection (iso3 + stable color slot)
 }
 
 const DEFAULTS: ViewState = {
@@ -34,9 +35,30 @@ const DEFAULTS: ViewState = {
   guides: "bands",
   overlays: [],
   horizon: 10,
-  fwdSymbol: "^GSPC",
+  fwdSymbol: "SP500TR",
   fwdX: "deviation",
+  countries: [
+    { symbol: "USA", slot: 0 },
+    { symbol: "JPN", slot: 1 },
+    { symbol: "GBR", slot: 2 },
+    { symbol: "CHN", slot: 3 },
+    { symbol: "IND", slot: 4 },
+  ],
 };
+export const MAX_COUNTRIES = 6;
+
+function parseCountries(raw: string | null): Overlay[] {
+  if (raw === null) return DEFAULTS.countries;
+  const out: Overlay[] = [];
+  for (const part of raw.split(",")) {
+    const [iso, slotStr] = part.split(":");
+    const slot = Number(slotStr);
+    if (!/^[A-Z]{3}$/.test(iso ?? "") || out.some((o) => o.symbol === iso)) continue;
+    if (!(slot >= 0 && slot < 8) || out.some((o) => o.slot === slot)) continue;
+    out.push({ symbol: iso, slot });
+  }
+  return out.slice(0, MAX_COUNTRIES);
+}
 
 function pick<T extends string>(v: string | null, allowed: readonly T[], fallback: T): T {
   return allowed.includes(v as T) ? (v as T) : fallback;
@@ -71,6 +93,7 @@ export function useViewState() {
       horizon: params.get("h") === "5" ? 5 : 10,
       fwdSymbol: params.get("fs")?.toUpperCase() || DEFAULTS.fwdSymbol,
       fwdX: pick(params.get("fx"), ["deviation", "ratio"] as const, DEFAULTS.fwdX),
+      countries: parseCountries(params.get("gc")),
     }),
     [params],
   );
@@ -88,6 +111,8 @@ export function useViewState() {
       if (next.horizon !== DEFAULTS.horizon) q.set("h", String(next.horizon));
       if (next.fwdSymbol !== DEFAULTS.fwdSymbol) q.set("fs", next.fwdSymbol);
       if (next.fwdX !== DEFAULTS.fwdX) q.set("fx", next.fwdX);
+      const gc = next.countries.map((o) => `${o.symbol}:${o.slot}`).join(",");
+      if (gc !== DEFAULTS.countries.map((o) => `${o.symbol}:${o.slot}`).join(",")) q.set("gc", gc);
       const qs = q.toString();
       router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     },
@@ -117,5 +142,20 @@ export function useViewState() {
     [state.overlays, state.fwdSymbol, update],
   );
 
-  return { state, update, addOverlay, removeOverlay };
+  const toggleCountry = useCallback(
+    (iso: string) => {
+      if (state.countries.some((c) => c.symbol === iso)) {
+        update({ countries: state.countries.filter((c) => c.symbol !== iso) });
+        return;
+      }
+      if (state.countries.length >= MAX_COUNTRIES) return;
+      const used = new Set(state.countries.map((c) => c.slot));
+      let slot = 0;
+      while (used.has(slot)) slot++;
+      update({ countries: [...state.countries, { symbol: iso, slot }] });
+    },
+    [state.countries, update],
+  );
+
+  return { state, update, addOverlay, removeOverlay, toggleCountry };
 }

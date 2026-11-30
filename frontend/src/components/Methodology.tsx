@@ -1,5 +1,6 @@
 import type { IndicatorResponse } from "@/lib/api";
 import { fmtQuarter } from "@/lib/format";
+import { displayName } from "@/lib/names";
 import { Card } from "./ui";
 
 export function Methodology({ data }: { data: IndicatorResponse }) {
@@ -15,7 +16,7 @@ export function Methodology({ data }: { data: IndicatorResponse }) {
           </p>
           <p>
             <b className="text-[var(--text-primary)]">Daily estimate.</b> The last official quarter (
-            {fmtQuarter(s.official.date)}) is carried forward with the {s.estimate?.proxy ?? "S&P 500"}&apos;s move
+            {fmtQuarter(s.official.date)}) is carried forward with the {displayName(s.estimate?.proxy ?? "^GSPC")}&apos;s move
             since then. {s.estimate?.output_extrapolated
               ? "GDP beyond the latest release is extrapolated at its trailing four-quarter growth rate."
               : "GDP is interpolated between releases."}{" "}
@@ -38,6 +39,11 @@ export function Methodology({ data }: { data: IndicatorResponse }) {
             FMP free plan refuses (e.g. VTI, QQQ) come from Alpaca, which starts in 2016. Indexed mode rebases every
             series to 100 at the left edge of the visible range; σ mode shows each series&apos; distance from its own
             log-linear trend.
+          </p>
+          <p>
+            <b className="text-[var(--text-primary)]">Total return &amp; CAPE.</b> The S&amp;P 500 total-return, real
+            total-return and CAPE series are built from Robert Shiller&apos;s monthly data (since 1871), reinvesting
+            dividends monthly and deflating by CPI. Data refreshes automatically every 6 hours while the app runs.
           </p>
           <p className="text-xs text-[var(--text-muted)]">
             Not investment advice. See the{" "}

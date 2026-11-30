@@ -60,3 +60,21 @@ def test_forward_returns_annualizes():
     res = analytics.forward_returns(q, px, 1, {"ratio": 110.0, "deviation_pct": 5.0})
     assert res["points"]["ann_return"] == pytest.approx([10.0] * 11)
     assert res["fits"]["deviation"]["implied_now"] == pytest.approx(10.0)
+
+
+def test_shiller_total_return_reinvests_dividends():
+    from buffett_api.sources import shiller
+
+    monthly = pl.DataFrame({
+        "date": [date(2000, 1, 31), date(2000, 2, 29), date(2000, 3, 31)],
+        "price": [100.0, 100.0, 100.0],
+        "dividend": [12.0, 12.0, 12.0],  # annualized -> 1/month
+        "cpi": [100.0, 100.0, 110.0],
+        "cape": [20.0, 21.0, 22.0],
+    })
+    out = shiller.derived(monthly)
+    tr = out["SP500TR"]["value"].to_list()
+    assert tr[1] / tr[0] == pytest.approx(1.01) and tr[2] / tr[1] == pytest.approx(1.01)
+    real = out["SP500REAL"]["value"].to_list()
+    assert real[2] / real[1] == pytest.approx(1.01 / 1.1)
+    assert out["CAPE"]["value"].to_list() == [20.0, 21.0, 22.0]

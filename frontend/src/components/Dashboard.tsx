@@ -8,6 +8,8 @@ import { seriesColor } from "@/lib/palette";
 import { useViewState } from "@/lib/state";
 import { Distribution, ForwardReturns } from "./Analytics";
 import { DataTable } from "./DataTable";
+import { GlobalComparison } from "./GlobalComparison";
+import { RefreshStatus } from "./RefreshStatus";
 import { MainChart, type OverlaySeries } from "./MainChart";
 import { Methodology } from "./Methodology";
 import { OverlayPicker, type OverlayStatus } from "./OverlayPicker";
@@ -16,7 +18,7 @@ import { StatTiles } from "./StatTiles";
 import { Card, Segmented } from "./ui";
 
 export function Dashboard() {
-  const { state, update, addOverlay, removeOverlay } = useViewState();
+  const { state, update, addOverlay, removeOverlay, toggleCountry } = useViewState();
   const { mode, pref, setPref } = useTheme();
 
   const indicator = useQuery({
@@ -59,17 +61,18 @@ export function Dashboard() {
     };
   });
 
-  const fwdSymbols = ["^GSPC", ...loaded.map((o) => o.symbol).filter((s) => s !== "^GSPC")];
-  const fwdSymbol = fwdSymbols.includes(state.fwdSymbol) ? state.fwdSymbol : "^GSPC";
+  const BASE_FWD = ["SP500TR", "SP500REAL", "^GSPC"];
+  const fwdSymbols = [...BASE_FWD, ...loaded.map((o) => o.symbol).filter((s) => !BASE_FWD.includes(s) && s !== "CAPE")];
+  const fwdSymbol = fwdSymbols.includes(state.fwdSymbol) ? state.fwdSymbol : "SP500TR";
   const fwd = useQuery({
     queryKey: ["fwd", state.method, fwdSymbol, state.horizon],
     queryFn: () => api.forwardReturns(state.method, fwdSymbol, state.horizon),
     placeholderData: keepPreviousData,
   });
-  // The headline tile always uses the S&P 500 at the selected horizon.
+  // The headline tile always uses the S&P 500 total return at the selected horizon.
   const fwdHeadline = useQuery({
-    queryKey: ["fwd", state.method, "^GSPC", state.horizon],
-    queryFn: () => api.forwardReturns(state.method, "^GSPC", state.horizon),
+    queryKey: ["fwd", state.method, "SP500TR", state.horizon],
+    queryFn: () => api.forwardReturns(state.method, "SP500TR", state.horizon),
     placeholderData: keepPreviousData,
   });
 
@@ -229,7 +232,10 @@ export function Dashboard() {
             <DataTable data={data} />
           </div>
 
+          <GlobalComparison selected={state.countries} onToggle={toggleCountry} mode={mode} />
+
           <Methodology data={data} />
+          <RefreshStatus />
         </>
       )}
     </div>
