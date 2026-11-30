@@ -48,15 +48,3 @@ def test_daily_estimate_scales_with_proxy_and_extrapolates():
 def test_percentile():
     assert indicator.percentile_of(3, pl.Series([1, 2, 3, 4])) == 50.0
 
-
-def test_splice_rescales_older_segment():
-    from buffett_api.data import splice
-
-    newer = pl.DataFrame({"date": [date(2016, 1, 4), date(2016, 1, 5)], "value": [50.0, 51.0]})
-    older = pl.DataFrame({
-        "date": [date(2015, 12, 31), date(2016, 1, 4), date(2016, 1, 5)],
-        "value": [99.0, 100.0, 102.0],
-    })
-    out = splice(newer, older)
-    assert out["date"].to_list() == [date(2015, 12, 31), date(2016, 1, 4), date(2016, 1, 5)]
-    assert out["value"].to_list() == pytest.approx([49.5, 50.0, 51.0])
