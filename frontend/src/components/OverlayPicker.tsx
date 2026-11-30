@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { Loader2, Plus, Search, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { displayName, hasFriendlyName } from "@/lib/names";
+import { canHavePE, displayName, hasFriendlyName, peSymbol } from "@/lib/names";
 import { MAX_OVERLAYS } from "@/lib/palette";
 import type { Overlay } from "@/lib/state";
 import { LineKey } from "./ui";
@@ -186,8 +186,17 @@ export function OverlayPicker({
                 {st?.start && !st.error && (
                   <span className="text-[var(--text-muted)]">
                     since {st.start.slice(0, 4)}
-                    {st.source === "alpaca" ? " · Alpaca" : st.source === "shiller" ? " · Shiller, monthly" : ""}
+                    {st.source === "alpaca" ? " · Alpaca" : st.source === "shiller" ? " · Shiller, monthly" : st.source === "sec+fmp" ? " · SEC EPS" : ""}
                   </span>
+                )}
+                {canHavePE(o.symbol) && !overlays.some((x) => x.symbol === peSymbol(o.symbol)) && !full && (
+                  <button
+                    onClick={() => onAdd(peSymbol(o.symbol))}
+                    title={`Add ${o.symbol}'s trailing P/E (SEC filings)`}
+                    className="rounded-full border border-dashed border-[var(--border)] px-1.5 text-[10px] text-[var(--text-secondary)] hover:bg-[var(--wash)]"
+                  >
+                    + P/E
+                  </button>
                 )}
                 <button
                   onClick={() => onRemove(o.symbol)}

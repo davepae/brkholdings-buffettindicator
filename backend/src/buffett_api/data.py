@@ -82,6 +82,10 @@ def worldbank_mcap_gdp(force: bool = False) -> pl.DataFrame:
 def _fetch_price(symbol: str) -> tuple[pl.DataFrame, str]:
     if symbol in shiller.SERIES:
         return shiller.derived(shiller_monthly())[symbol], "shiller"
+    if symbol.startswith("PE_"):
+        from . import fundamentals  # local import: fundamentals depends on this module
+
+        return fundamentals.pe_series(symbol[3:]), "sec+fmp"
     fmp_symbol = symbol.replace(".", "-")  # BRK.B -> BRK-B (FMP style)
     try:
         return fmp.daily_close(fmp_symbol), "fmp"

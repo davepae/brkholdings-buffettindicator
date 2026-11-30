@@ -12,8 +12,15 @@ const NAMES: Record<string, string> = {
 };
 
 export function displayName(symbol: string): string {
-  return NAMES[symbol.toUpperCase()] ?? symbol.toUpperCase();
+  const s = symbol.toUpperCase();
+  if (s.startsWith("PE_")) return `${displayName(s.slice(3))} P/E`;
+  return NAMES[s] ?? s;
 }
+
+export const peSymbol = (symbol: string) => `PE_${symbol.toUpperCase()}`;
+/** Plain stocks/ETFs (not indices or derived series) can get a P/E overlay. */
+export const canHavePE = (symbol: string) =>
+  !symbol.startsWith("^") && !symbol.startsWith("PE_") && !(symbol.toUpperCase() in NAMES);
 
 /** True when the friendly name differs from the ticker (show the ticker as a secondary hint). */
 export function hasFriendlyName(symbol: string): boolean {

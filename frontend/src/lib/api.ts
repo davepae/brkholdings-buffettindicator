@@ -69,6 +69,69 @@ export interface HealthResponse {
   refresh: { last_run: string | null; last_ok: string | null; errors: string[]; next_run: string | null };
 }
 
+export interface BrkStatus {
+  state: "idle" | "loading" | "ready" | "error" | "disabled";
+  step: string;
+  updated: string | null;
+  error: string | null;
+}
+
+export interface BrkSummary {
+  status: BrkStatus;
+  balance: {
+    report_date: string[];
+    cash: (number | null)[];
+    tbills: (number | null)[];
+    cash_tbills: number[];
+    assets: number[];
+    cash_pct: number[];
+    equities: (number | null)[];
+  } | null;
+  buybacks: { date: string[]; value: number[] } | null;
+}
+
+export interface BrkHolding {
+  issuer: string;
+  ticker: string;
+  cusip: string;
+  title: string;
+  put_call: string;
+  value: number;
+  shares: number;
+  weight: number;
+  change: "new" | "added" | "reduced" | "unchanged" | "—";
+  change_pct: number | null;
+  late_disclosed: boolean;
+}
+
+export interface BrkHoldings {
+  status: BrkStatus;
+  periods: string[];
+  period: string | null;
+  prev_period?: string | null;
+  total_value?: number;
+  rows: BrkHolding[];
+  exited: { issuer: string; ticker: string; prev_value: number; prev_shares: number }[];
+  history?: { date: string[]; value: number[]; positions: number[] };
+}
+
+export interface BrkTrade {
+  filing_date: string;
+  issuer_name: string;
+  issuer_symbol: string;
+  owner: string;
+  role: string;
+  security: string;
+  date: string;
+  code: string;
+  kind: string;
+  shares: number;
+  price: number | null;
+  acq_disp: string;
+  owned_after: number;
+  amount: number | null;
+}
+
 export class ApiError extends Error {}
 
 async function get<T>(path: string, params: Record<string, string | number>): Promise<T> {
@@ -93,6 +156,11 @@ export const api = {
   search: (q: string) => get<SearchHit[]>("/api/search", { q }),
   global: () => get<GlobalResponse>("/api/global", {}),
   health: () => get<HealthResponse>("/api/health", {}),
+  brkSummary: () => get<BrkSummary>("/api/berkshire/summary", {}),
+  brkHoldings: (period?: string) =>
+    get<BrkHoldings>("/api/berkshire/holdings", period ? { period } : {}),
+  brkTrades: (scope: "berkshire" | "insiders") =>
+    get<{ status: BrkStatus; rows: BrkTrade[] }>("/api/berkshire/trades", { scope }),
   forwardReturns: (method: Method, symbol: string, horizon: number) =>
     get<ForwardReturnsResponse>("/api/forward-returns", { method, symbol, horizon }),
 };

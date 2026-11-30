@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { seriesColor } from "@/lib/palette";
 import { useViewState } from "@/lib/state";
 import { Distribution, ForwardReturns } from "./Analytics";
+import { Berkshire } from "./Berkshire";
 import { DataTable } from "./DataTable";
 import { GlobalComparison } from "./GlobalComparison";
 import { RefreshStatus } from "./RefreshStatus";
@@ -62,7 +63,7 @@ export function Dashboard() {
   });
 
   const BASE_FWD = ["SP500TR", "SP500REAL", "^GSPC"];
-  const fwdSymbols = [...BASE_FWD, ...loaded.map((o) => o.symbol).filter((s) => !BASE_FWD.includes(s) && s !== "CAPE")];
+  const fwdSymbols = [...BASE_FWD, ...loaded.map((o) => o.symbol).filter((s) => !BASE_FWD.includes(s) && s !== "CAPE" && !s.startsWith("PE_"))];
   const fwdSymbol = fwdSymbols.includes(state.fwdSymbol) ? state.fwdSymbol : "SP500TR";
   const fwd = useQuery({
     queryKey: ["fwd", state.method, fwdSymbol, state.horizon],
@@ -231,6 +232,8 @@ export function Dashboard() {
             <Distribution data={data} mode={mode} />
             <DataTable data={data} />
           </div>
+
+          <Berkshire indicator={data} mode={mode} onOverlay={addOverlay} />
 
           <GlobalComparison selected={state.countries} onToggle={toggleCountry} mode={mode} />
 

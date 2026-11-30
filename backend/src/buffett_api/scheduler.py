@@ -4,7 +4,7 @@ import asyncio
 import logging
 from datetime import datetime
 
-from . import data, service
+from . import berkshire, data, service
 from .config import settings
 from .sources import fred
 
@@ -30,6 +30,9 @@ def refresh_once() -> list[str]:
             log.warning("Refresh of %s failed: %s", name, type(e).__name__)
             errors.append(f"{name}: {type(e).__name__}")
     service.clear_cache()
+    berkshire.refresh()  # incremental; first run backfills ~10 years of filings
+    if berkshire.status.get("state") == "error":
+        errors.append(f"Berkshire: {berkshire.status.get('error')}")
     return errors
 
 

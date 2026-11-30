@@ -7,6 +7,7 @@ import {
   MarkAreaComponent,
   MarkLineComponent,
   MarkPointComponent,
+  TitleComponent,
   TooltipComponent,
 } from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
@@ -15,7 +16,7 @@ import { useEffect, useRef } from "react";
 
 echarts.use([
   BarChart, LineChart, ScatterChart, GridComponent, MarkAreaComponent, MarkLineComponent,
-  MarkPointComponent, TooltipComponent, SVGRenderer,
+  MarkPointComponent, TitleComponent, TooltipComponent, SVGRenderer,
 ]);
 
 export function EChart({

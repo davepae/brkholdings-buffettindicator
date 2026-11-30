@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     alpaca_secret_key: str = Field(
         "", validation_alias=AliasChoices("ALPACA_SECRET_KEY", "APCA_API_SECRET_KEY")
     )
+    # Contact for SEC EDGAR's required User-Agent header.
+    sec_user_agent: str = Field("", validation_alias=AliasChoices("SEC_USER_AGENT"))
     data_dir: Path = ROOT / "data"
     # Daily proxy used to carry the last official quarterly market cap forward.
     daily_proxy: str = "^GSPC"

@@ -12,7 +12,7 @@ import polars as pl
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.gzip import GZipMiddleware
 
-from . import analytics, data, indicator, scheduler, service
+from . import analytics, berkshire, data, indicator, scheduler, service
 from .config import settings
 from .service import Method
 from .sources import fmp, shiller
@@ -39,7 +39,7 @@ METHOD_LABELS = {
     "z1_gdp": "Corporate equities (Fed Z.1) / GDP",
     "z1_gnp": "Corporate equities (Fed Z.1) / GNP",
 }
-SYMBOL_RE = re.compile(r"^\^?[A-Za-z0-9.\-=]{1,15}$")
+SYMBOL_RE = re.compile(r"^\^?[A-Za-z0-9.\-=_]{1,18}$")
 
 
 def _redact(msg: str) -> str:
@@ -114,7 +114,9 @@ def _price_or_404(symbol: str) -> data.PriceSeries:
     except Exception as e:  # noqa: BLE001 - provider errors vary; surfaced redacted
         log.info("price lookup failed for %s: %s", symbol, _redact(str(e)))
         msg = _redact(str(e))
-        if "subscription" in msg or "402" in msg:
+        if symbol.upper().startswith("PE_"):
+            msg = f"P/E unavailable for {symbol[3:].upper()}: {msg}"
+        elif "subscription" in msg or "402" in msg:
             msg = f"{symbol.upper()} isn't available on the free FMP or Alpaca plans."
         elif "No " in msg:
             msg = f"No price data found for {symbol.upper()}."
@@ -122,13 +124,13 @@ def _price_or_404(symbol: str) -> data.PriceSeries:
 
 
 @app.get("/api/prices")
-def get_prices(symbol: str = Query(..., max_length=16)) -> dict:
+def get_prices(symbol: str = Query(..., max_length=18)) -> dict:
     p = _price_or_404(symbol)
     df = p.df.filter(pl.col("value") > 0)
     z = analytics.log_trend_zscore(df)
     return {
         "symbol": p.symbol,
-        "name": shiller.SERIES.get(p.symbol),
+        "name": shiller.SERIES.get(p.symbol) or (f"{p.symbol[3:]} P/E (trailing 12m)" if p.symbol.startswith("PE_") else None),
         "source": p.source,
         "start": str(df["date"].min()),
         "end": str(df["date"].max()),
@@ -191,3 +193,18 @@ def global_mcap_gdp() -> dict:
         "latest": latest.with_columns(pl.col("value").round(1)).to_dicts(),
         "series": series,
     }
+
+
+@app.get("/api/berkshire/summary")
+def berkshire_summary() -> dict:
+    return {"status": berkshire.status, **berkshire.balance()}
+
+
+@app.get("/api/berkshire/holdings")
+def berkshire_holdings(period: str | None = Query(None, max_length=10)) -> dict:
+    return {"status": berkshire.status, **berkshire.holdings(period)}
+
+
+@app.get("/api/berkshire/trades")
+def berkshire_trades(scope: str = Query("berkshire", pattern="^(berkshire|insiders)$")) -> dict:
+    return {"status": berkshire.status, "rows": berkshire.trades(scope)}

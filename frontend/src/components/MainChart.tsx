@@ -77,6 +77,12 @@ const sigma: Fmt = (v) => fmtSigned(v, 2, "σ");
 const price: Fmt = (v) =>
   v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : v.toFixed(v < 10 ? 3 : 2);
 
+function ratioFmt(symbol: string): Fmt {
+  if (symbol === "CAPE") return (v) => v.toFixed(1);
+  if (symbol.startsWith("PE_")) return (v) => `${v.toFixed(1)}×`;
+  return price;
+}
+
 function shiftYears(iso: string, years: number): string {
   const [y, m, d] = iso.split("-");
   return `${Number(y) - years}-${m}-${d}`;
@@ -243,13 +249,13 @@ export function MainChart({ indicator, overlays, display, range, log, guides, mo
       const p = o.data;
       if (paneMode) {
         const pane = i + 1;
-        addLine(pts(p.date, p.value), { name: displayName(o.symbol), color, fmt: o.symbol === "CAPE" ? (v: number) => v.toFixed(1) : price, inTooltip: true }, { title: displayName(o.symbol) }, pane);
+        addLine(pts(p.date, p.value), { name: displayName(o.symbol), color, fmt: ratioFmt(o.symbol), inTooltip: true }, { title: displayName(o.symbol) }, pane);
         chart.priceScale("right", pane).applyOptions({
           mode: log ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal,
           scaleMargins: { top: 0.1, bottom: 0.08 },
         });
       } else if (display === "indexed") {
-        addLine(pts(p.date, p.value), { name: displayName(o.symbol), color, fmt: o.symbol === "CAPE" ? (v: number) => v.toFixed(1) : price, inTooltip: true }, { title: displayName(o.symbol) });
+        addLine(pts(p.date, p.value), { name: displayName(o.symbol), color, fmt: ratioFmt(o.symbol), inTooltip: true }, { title: displayName(o.symbol) });
       } else {
         addLine(pts(p.date, p.zscore), { name: displayName(o.symbol), color, fmt: sigma, inTooltip: true }, { title: displayName(o.symbol) });
       }

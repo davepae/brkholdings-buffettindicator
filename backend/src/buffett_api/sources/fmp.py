@@ -78,5 +78,19 @@ def daily_close(symbol: str, start: str = "1900-01-01") -> pl.DataFrame:
     )
 
 
+def daily_close_split_adjusted(symbol: str, start: str = "1900-01-01") -> pl.DataFrame:
+    """Split-adjusted (not dividend-adjusted) closes, for valuation ratios like P/E."""
+    rows = _paged("historical-price-eod/full", symbol, start)
+    if not rows:
+        raise FMPError(f"No price data for {symbol!r}")
+    return (
+        pl.DataFrame(rows, infer_schema_length=None)
+        .select(pl.col("date").str.to_date(), pl.col("close").cast(pl.Float64).alias("value"))
+        .drop_nulls()
+        .unique("date")
+        .sort("date")
+    )
+
+
 def search(query: str, limit: int = 10) -> list[dict]:
     return _get("search-symbol", query=query, limit=limit)
