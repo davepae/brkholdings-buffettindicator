@@ -36,7 +36,7 @@ def main() -> None:
           f"(percentile {pct:.0f}, {last['deviation_pct']:+.0f}% vs trend)")
 
     try:
-        proxy = data.price_series(settings.daily_proxy, force=True)
+        proxy = data.price_series(settings.daily_proxy, force=True).df
     except FMPError as e:
         print(f"\nDaily estimate skipped: {e}")
         return

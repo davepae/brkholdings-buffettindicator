@@ -49,6 +49,14 @@ def load(series_id: str) -> pl.DataFrame:
     return pl.DataFrame(rows, schema={"date": pl.Date, "value": pl.Float64}, orient="row")
 
 
+def source_of(series_id: str) -> str | None:
+    with connect() as con:
+        row = con.execute(
+            "SELECT source FROM series_meta WHERE series_id = ?", [series_id]
+        ).fetchone()
+    return row[0] if row else None
+
+
 def is_fresh(series_id: str, ttl_hours: float | None = None) -> bool:
     ttl = settings.cache_ttl_hours if ttl_hours is None else ttl_hours
     with connect() as con:
