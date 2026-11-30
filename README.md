@@ -4,6 +4,8 @@ A local web app that tracks what Berkshire Hathaway owns and trades, alongside t
 [Buffett indicator](https://en.wikipedia.org/wiki/Buffett_indicator) (US corporate equities ÷ GDP)
 with stock/index overlays and valuation analytics.
 
+![BRK Holdings and Indicator: Berkshire's cash pile, buybacks, 13F portfolio and Form 4 trades](docs/screenshot.png)
+
 ## Quick start
 
 Requires [`uv`](https://docs.astral.sh/uv/), Node LTS (e.g. via [`fnm`](https://github.com/Schniz/fnm)) and [`pnpm`](https://pnpm.io/).
