@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Buffett Holdings and Indicator",
+  title: "BRK Holdings and Indicator",
   description:
     "Berkshire Hathaway's holdings, trades and cash pile, alongside the Buffett indicator with stock and index overlays.",
 };

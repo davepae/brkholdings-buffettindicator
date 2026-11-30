@@ -89,7 +89,7 @@ export function Dashboard() {
     <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 sm:px-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Buffett Holdings and Indicator</h1>
+          <h1 className="text-xl font-semibold tracking-tight">BRK Holdings and Indicator</h1>
           <p className="text-sm text-[var(--text-secondary)]">
             What Berkshire Hathaway owns and trades, and how the US stock market compares with the size of the economy
           </p>
