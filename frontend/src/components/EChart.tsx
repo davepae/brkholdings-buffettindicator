@@ -58,7 +58,8 @@ export function EChart({
     };
     chart.on("click", handler);
     return () => {
-      chart.off("click", handler);
+      // The init effect's cleanup may already have disposed the chart.
+      if (!chart.isDisposed()) chart.off("click", handler);
     };
   }, [onClick]);
 

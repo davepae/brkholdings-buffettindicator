@@ -1,18 +1,10 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Mode } from "@/lib/palette";
 
 type ThemePref = "system" | "light" | "dark";
-
-const ThemeContext = createContext<{
-  mode: Mode;
-  pref: ThemePref;
-  setPref: (p: ThemePref) => void;
-}>({ mode: "light", pref: "system", setPref: () => {} });
-
-export const useTheme = () => useContext(ThemeContext);
 
 const THEME_EVENT = "themepref";
 
@@ -52,6 +44,25 @@ function setPref(p: ThemePref) {
   window.dispatchEvent(new Event(THEME_EVENT));
 }
 
+/**
+ * Theme preference and resolved mode.
+ *
+ * Deliberately a hook (not context): useSyncExternalStore returns the server snapshot
+ * while *the calling component* hydrates, then re-renders with the browser value. A
+ * context value would already be the browser value by the time components inside a
+ * Suspense boundary hydrate, which causes hydration mismatches.
+ */
+export function useTheme(): { mode: Mode; pref: ThemePref; setPref: (p: ThemePref) => void } {
+  const pref = useSyncExternalStore(subscribePref, readPref, () => "system" as ThemePref);
+  const systemDark = useSyncExternalStore(
+    subscribeSystem,
+    () => window.matchMedia("(prefers-color-scheme: dark)").matches,
+    () => false,
+  );
+  const mode: Mode = pref === "system" ? (systemDark ? "dark" : "light") : pref;
+  return { mode, pref, setPref };
+}
+
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(
     () =>
@@ -61,17 +72,5 @@ export function Providers({ children }: { children: ReactNode }) {
         },
       }),
   );
-  const pref = useSyncExternalStore(subscribePref, readPref, () => "system" as ThemePref);
-  const systemDark = useSyncExternalStore(
-    subscribeSystem,
-    () => window.matchMedia("(prefers-color-scheme: dark)").matches,
-    () => false,
-  );
-  const mode: Mode = pref === "system" ? (systemDark ? "dark" : "light") : pref;
-
-  return (
-    <QueryClientProvider client={client}>
-      <ThemeContext.Provider value={{ mode, pref, setPref }}>{children}</ThemeContext.Provider>
-    </QueryClientProvider>
-  );
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
