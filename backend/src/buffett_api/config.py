@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -8,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[3]
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
-    fmp_api_key: str = ""
+    # Read from FMP_API_KEY (e.g. in .env) or FMP_KEY (e.g. exported in ~/.zshenv).
+    fmp_api_key: str = Field("", validation_alias=AliasChoices("FMP_API_KEY", "FMP_KEY"))
     data_dir: Path = ROOT / "data"
     # Daily proxy used to carry the last official quarterly market cap forward.
     daily_proxy: str = "^GSPC"

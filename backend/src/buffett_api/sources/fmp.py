@@ -1,5 +1,7 @@
 """Financial Modeling Prep (stable API) daily prices."""
 
+from datetime import date, timedelta
+
 import httpx
 import polars as pl
 
@@ -29,14 +31,41 @@ def _get(path: str, **params) -> list | dict:
     return data
 
 
+PAGE_LIMIT = 5000  # FMP returns at most this many rows per request
+MAX_PAGES = 10
+
+
+def _paged(path: str, symbol: str, start: str) -> list[dict]:
+    """Walk backwards in time: FMP returns the newest PAGE_LIMIT rows of the range."""
+    rows: list[dict] = []
+    to: str | None = None
+    for _ in range(MAX_PAGES):
+        params = {"symbol": symbol, "from": start}
+        if to:
+            params["to"] = to
+        page = _get(path, **params)
+        if not page:
+            break
+        rows.extend(page)
+        if len(page) < PAGE_LIMIT:
+            break
+        oldest = min(r["date"] for r in page)
+        to = (date.fromisoformat(oldest) - timedelta(days=1)).isoformat()
+    return rows
+
+
 def daily_close(symbol: str, start: str = "1900-01-01") -> pl.DataFrame:
     """Daily adjusted close (falls back to close) for a stock, ETF or index."""
-    rows = _get("historical-price-eod/dividend-adjusted", symbol=symbol, **{"from": start})
+    try:
+        # Total-return-style prices; the free plan allows this for stocks but not indices.
+        rows = _paged("historical-price-eod/dividend-adjusted", symbol, start)
+    except FMPError:
+        rows = []
     if not rows:
-        rows = _get("historical-price-eod/full", symbol=symbol, **{"from": start})
+        rows = _paged("historical-price-eod/full", symbol, start)
     if not rows:
         raise FMPError(f"No price data for {symbol!r}")
-    df = pl.DataFrame(rows)
+    df = pl.DataFrame(rows, infer_schema_length=None)
     price_col = next(c for c in ("adjClose", "close", "price") if c in df.columns)
     return (
         df.select(
@@ -44,6 +73,7 @@ def daily_close(symbol: str, start: str = "1900-01-01") -> pl.DataFrame:
             pl.col(price_col).cast(pl.Float64).alias("value"),
         )
         .drop_nulls()
+        .unique("date")
         .sort("date")
     )
 
