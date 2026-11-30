@@ -1,0 +1,15 @@
+# secrets
+.env
+.env.*
+!.env.example
+# python
+__pycache__/
+.venv/
+*.pyc
+.ruff_cache/
+.pytest_cache/
+# node
+node_modules/
+.next/
+# data cache
+data/*.duckdb*
