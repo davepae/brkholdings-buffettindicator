@@ -99,3 +99,70 @@ The API refreshes data every 6 hours while running. The first Berkshire load bac
 All downloaded data is cached under `data/` (gitignored).
 
 Not investment advice.
+
+## Prerequisites
+
+Versions are the ones this project was built and tested with; newer versions should work.
+
+### System tools (install these yourself)
+
+| Tool | Version | Purpose | Install (macOS) |
+|---|---|---|---|
+| macOS or Linux | — | `dev.sh` is a zsh script (zsh is the macOS default shell) | — |
+| [Git](https://git-scm.com/) | 2.54 | Clone the repo | `xcode-select --install` or `brew install git` |
+| [Homebrew](https://brew.sh/) | any | Optional; easiest way to install the tools below | see brew.sh |
+| [uv](https://docs.astral.sh/uv/) | 0.13 | Python package and project manager; downloads Python 3.13 automatically | `brew install uv` |
+| [fnm](https://github.com/Schniz/fnm) | 1.39 | Node.js version manager (any way of installing Node works) | `brew install fnm`, then `fnm install --lts` |
+| [Node.js](https://nodejs.org/) | 26 LTS | Runs the Next.js frontend | via fnm |
+| [pnpm](https://pnpm.io/) | 12.23 | Frontend package manager | `brew install pnpm` |
+
+If you use fnm, add `eval "$(fnm env --use-on-cd)"` to `~/.zshrc` so `node` is on your PATH.
+
+### Accounts and keys
+
+| Service | Cost | Used for |
+|---|---|---|
+| [Financial Modeling Prep](https://site.financialmodelingprep.com/) | Free plan | Index and stock prices |
+| [Alpaca](https://alpaca.markets/) | Free paper-trading account | ETF prices FMP's free plan refuses |
+| [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) | Free, no account | Berkshire filings and company EPS; needs only a contact email |
+
+See [API keys](#api-keys) for setup. These public sources need nothing:
+[FRED](https://fred.stlouisfed.org/), [Shiller data](https://shillerdata.com/),
+[World Bank](https://data.worldbank.org/) and [OpenFIGI](https://www.openfigi.com/) (CUSIP → ticker).
+
+### Backend (installed automatically by `uv`)
+
+| Package | Version | Purpose |
+|---|---|---|
+| Python | 3.13 | Runtime (pinned in `backend/.python-version`) |
+| [FastAPI](https://fastapi.tiangolo.com/) | 0.165 | HTTP API |
+| [Uvicorn](https://www.uvicorn.org/) | 0.55 | ASGI server |
+| [Polars](https://pola.rs/) | 2.2 | Data transforms |
+| [DuckDB](https://duckdb.org/) | 2.0 | Local time-series cache |
+| [PyArrow](https://arrow.apache.org/docs/python/) | 26.0 | Parquet cache files |
+| [NumPy](https://numpy.org/) | 2.5 | Trend fits and regressions |
+| [HTTPX](https://www.python-httpx.org/) | 0.29 | HTTP client for data sources |
+| [pydantic-settings](https://docs.pydantic.dev/latest/concepts/pydantic_settings/) | 2.16 | Config from environment / `.env` |
+| [xlrd](https://xlrd.readthedocs.io/) | 2.0 | Reads Shiller's `.xls` file |
+| [pytest](https://pytest.org/), [Ruff](https://docs.astral.sh/ruff/) | 9.2, 0.17 | Tests and linting (dev only) |
+
+### Frontend (installed by `pnpm install`)
+
+| Package | Version | Purpose |
+|---|---|---|
+| [Next.js](https://nextjs.org/) | 16.4 (Turbopack) | App framework and dev server; proxies `/api` to the backend |
+| [React](https://react.dev/) | 19.3 | UI |
+| [TypeScript](https://www.typescriptlang.org/) | 5.9 | Types |
+| [Tailwind CSS](https://tailwindcss.com/) | 4.3 | Styling |
+| [TanStack Query](https://tanstack.com/query) | 5.108 | Data fetching and caching |
+| [Lightweight Charts](https://www.tradingview.com/lightweight-charts/) | 5.3 | Main time-series chart with panes |
+| [Apache ECharts](https://echarts.apache.org/) | 6.1 | Scatter, histogram, bar and small-multiple charts |
+| [Lucide](https://lucide.dev/) | 1.84 | Icons |
+| [ESLint](https://eslint.org/) | 9.39 | Linting (dev only) |
+
+### Disk and network
+
+- About 1 GB for dependencies (`frontend/node_modules`, Python environment).
+- The first Berkshire load downloads ~300 MB of SEC filings; only parsed results are kept
+  (the `data/` cache is around 10 MB).
+- Ports 3000 (web) and 8000 (API) must be free.
